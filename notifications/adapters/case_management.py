@@ -243,11 +243,21 @@ def on_pending_decided(**kwargs):
         _, _, result = _payload(kwargs)
         if not _succeeded(result):
             return
-        pending = PendingDataUpdate.objects.filter(id=_data(result).get('id')).first()
+        pending = PendingDataUpdate.objects.filter(id=_data(result).get('id')).select_related('group').first()
         if not pending:
             return
-        # A held edit is completed through its task; on_data_update_task_complete reports it,
-        # so reporting it here as well would tell the submitter twice.
+        if pending.status == 'PENDING' and pending.review_stage == 'TMU':
+            notify_on_commit(
+                type_code='case.update.tmu_review',
+                subject=f"{_pending_label(pending)} approved by the TMO, waiting for TMU"
+                        + (f" — household {pending.group.code}" if pending.group_id else ''),
+                body=(pending.summary or {}).get('tmo_decision', {}).get('note') or '',
+                target_route=PENDING_UPDATES_ROUTE,
+                source_ref=str(pending.id),
+                group_key=f'case.pending:{pending.id}',
+                actor=_actor(kwargs),
+            )
+            return
         if pending.is_proposal and pending.task_id:
             return
         notify_on_commit(
@@ -263,6 +273,31 @@ def on_pending_decided(**kwargs):
         )
     except Exception:
         logger.exception('notifications: case pending decision adapter failed')
+
+
+def on_pending_note(**kwargs):
+    from case_management.models import PendingDataUpdate
+
+    try:
+        args, kwds, result = _payload(kwargs)
+        if not _succeeded(result):
+            return
+        pending = PendingDataUpdate.objects.filter(id=_data(result).get('pending_id')).select_related('group').first()
+        if not pending:
+            return
+        note = kwds.get('note') or (args[1] if len(args) > 1 else '')
+        notify_on_commit(
+            type_code='case.update.note',
+            subject=f"Note on {_pending_label(pending).lower()}"
+                    + (f" — household {pending.group.code}" if pending.group_id else ''),
+            body=(note or '')[:280],
+            target_route=PENDING_UPDATES_ROUTE,
+            source_ref=str(_data(result).get('id')),
+            actor=_actor(kwargs),
+            location_ids=_location_ids(pending.group) or ([pending.location_id] if pending.location_id else []),
+        )
+    except Exception:
+        logger.exception('notifications: case pending note adapter failed')
 
 
 def on_mobile_proposal(**kwargs):

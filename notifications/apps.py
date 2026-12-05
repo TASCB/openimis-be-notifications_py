@@ -58,6 +58,11 @@ APPROVER_AUDIENCE = {
 # case_management: approvers hold 290502, officers 290203; both narrowed to the event's districts.
 CASE_APPROVER_AUDIENCE = {'kind': 'right', 'right': '290502',
                           'location_scope': 'request', 'exclude_actor': True}
+CASE_TMU_AUDIENCE = {'kind': 'right', 'right': '290503', 'exclude_actor': True}
+CASE_FIELD_STAFF_AUDIENCE = {'kind': 'union', 'of': [
+    {'kind': 'role', 'role': 'PSSN Coordinator', 'location_scope': 'request', 'exclude_actor': True},
+    {'kind': 'role', 'role': 'PAA Facilitator', 'location_scope': 'request', 'exclude_actor': True},
+]}
 CASE_OFFICER_AUDIENCE = {'kind': 'right', 'right': '290203',
                          'location_scope': 'request', 'exclude_actor': True}
 
@@ -182,6 +187,18 @@ DEFAULT_TYPES = [
         'label': 'Your payment change was decided',
         'category': 'APPROVAL', 'severity': 'INFO',
         'audience_rule': {'kind': 'subject', 'exclude_actor': False},
+    },
+    {
+        'code': 'case.update.tmu_review',
+        'label': 'A household or member update approved by the TMO is waiting for TMU',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': CASE_TMU_AUDIENCE,
+    },
+    {
+        'code': 'case.update.note',
+        'label': 'A TMO added a note on a household or member update',
+        'category': 'SYSTEM', 'severity': 'INFO',
+        'audience_rule': CASE_FIELD_STAFF_AUDIENCE,
     },
     {
         # The maker hears how their member / household / representative edit ended.

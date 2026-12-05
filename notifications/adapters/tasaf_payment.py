@@ -280,12 +280,19 @@ def on_account_check_done(sender=None, job=None, **kwargs):
     uploader = User.objects.filter(id=job.created_by_user_id).first()
     if uploader is None:
         return
-    from tasaf_payment.models import AccountCheckResult
-    verified = job.rows.filter(result=AccountCheckResult.VERIFIED).count()
+    from tasaf_payment.models import AccountCheckResult, AccountCheckStatus
+    if job.status == AccountCheckStatus.CANCELLED:
+        subject = f'Bulk account check failed: {job.file_name or job.uuid} could not be prepared'
+        body = ('Nothing was sent. Start it again; if it fails again, ask the system administrator to check '
+                'the worker log.')
+    else:
+        verified = job.rows.filter(result=AccountCheckResult.VERIFIED).count()
+        subject = f'Bulk account check ready: {job.file_name or job.uuid} ({verified} of {job.valid_count} verified)'
+        body = 'Open Bulk check to download the results.'
     NotificationService().notify(
         'payment.account_check.done',
-        subject=f'Bulk account check ready: {job.file_name or job.uuid} ({verified} of {job.valid_count} verified)',
-        body='Open Bulk check to download the results.',
+        subject=subject,
+        body=body,
         target_route=ACCOUNT_CHECK_ROUTE,
         source_ref=str(job.uuid),
         group_key=f'account_check.done:{job.uuid}',

@@ -1,14 +1,4 @@
-"""Access request adapter: ready to provision / account provisioned / request rejected.
-
-Two distinct moments, and conflating them was the original bug. ``approval_service.finalized``
-only moves the request to ICT_APPROVED -- the account does not exist yet. It is created later,
-when ICT calls ``provision()``, which is where ``created_user`` is set. So the "your account
-exists" message binds to ``access_request_service.provision``, and finalisation only tells ICT
-there is something waiting.
-
-A public applicant is not authenticated, so ``ApprovalRequest.requested_by`` is the *system*
-user, never the applicant. Nothing applicant-facing may use it.
-"""
+"""Access requests: decided (ICT to provision) vs provisioned (the account exists)."""
 import logging
 
 from notifications.routing import route_for_approval

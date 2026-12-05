@@ -1,9 +1,4 @@
-"""ETL imports → notifications.
-
-The highest net-new value in the module: an import runs for minutes in a Celery worker and
-today finishes with no signal to the person who started it. Partial success in particular is
-easy to miss entirely.
-"""
+"""ETL imports → notifications."""
 import logging
 
 from notifications.services import notify_on_commit
@@ -26,8 +21,7 @@ def _payload(kwargs):
 
 
 def on_import_finished_signal(**kwargs):
-    """Bound to ``api_etl_service.import_finished``. api_etl passes everything by keyword;
-    the actor rides on the sender, as in the approval adapter."""
+    """Bound to ``api_etl_service.import_finished``."""
     try:
         _args, kwds, _result = _payload(kwargs)
         on_import_finished(
@@ -42,11 +36,7 @@ def on_import_finished_signal(**kwargs):
 
 
 def on_import_finished(history_id, status, user, *, paa_name='', counts=None):
-    """Announce a terminal PulledHistory state to everyone who could have started the import.
-
-    Recipients are NOT passed: the audience comes from the type's ``audience_rule``, which
-    resolves the import right (953002). Passing ``recipients`` would bypass it.
-    """
+    """Announce a finished import; the audience comes from the type's rule, never ``recipients``."""
     try:
         key = (status or '').lower()
         mapped = _STATUS_TYPES.get(key)

@@ -128,8 +128,7 @@ class NotificationService:
         return [u for u in recipients if u.id not in already]
 
     def _dispatch_external(self, ntype, rows):
-        """Hand off to every enabled non-in-app channel. No-op until EMAIL/SMS are
-        registered -- see the developer guide, section 5."""
+        """Hand off to every enabled non-in-app channel."""
         enabled = set(getattr(NotificationsConfig, 'channels_enabled', ['INAPP']) or ['INAPP'])
         for code in ntype.default_channels or []:
             if code == 'INAPP' or code not in enabled:
@@ -166,8 +165,7 @@ class NotificationService:
 
 
 def notify_on_commit(**kwargs):
-    """Queue a notification for after the caller's transaction commits. Why this matters is
-    in the developer guide, section 3."""
+    """Queue a notification for after the caller's transaction commits."""
     type_code = kwargs.pop('type_code')
     transaction.on_commit(lambda: NotificationService().notify(type_code, **kwargs))
 

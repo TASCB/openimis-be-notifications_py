@@ -1,5 +1,4 @@
-"""Channel plugin contract. Nothing is ever marked SENT without a channel confirming it --
-see the developer guide, section 5."""
+"""Channel plugin contract; nothing is marked SENT unless a channel confirms it."""
 from dataclasses import dataclass
 
 

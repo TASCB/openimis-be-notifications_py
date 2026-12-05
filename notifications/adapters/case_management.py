@@ -1,6 +1,3 @@
-"""Case management adapter. Emits via ``notify_on_commit`` and never passes ``recipients=``,
-which would bypass the location-scoped audiences.
-"""
 import logging
 
 from notifications.services import notify_on_commit
@@ -11,8 +8,6 @@ HOUSEHOLD_ROUTE = '/groups/group/{id}'
 FOLLOW_UP_ROUTE = '/caseManagement/followUps/{id}'
 PENDING_UPDATES_ROUTE = '/caseManagement/pendingUpdates'
 
-# Person / membership / household edits held by maker-checker. TMOs decide them on Pending
-# updates, so that is where these messages point, not the Tasks inbox.
 DATA_UPDATE_LABELS = {
     'IndividualService.update': 'Member update',
     'GroupIndividualService.update': 'Member update',
@@ -55,8 +50,6 @@ def _data(result):
 
 
 def _location_ids(group):
-    """The household's location and its ancestors: officers are scoped to districts, households
-    sit at village level."""
     ids, location = [], getattr(group, 'location', None) if group is not None else None
     while location is not None and len(ids) < 10:
         ids.append(location.id)
@@ -65,9 +58,6 @@ def _location_ids(group):
 
 
 def on_payment_change(**kwargs):
-    """A material change applied directly. Queued changes are already announced by
-    on_case_task_created (and the approval engine), so they are skipped here.
-    """
     from case_management.apps import CaseManagementConfig
     from case_management.models import PaymentChangeAudit
 

@@ -1,4 +1,4 @@
-"""Resolve the FE route a notification opens. Mapping and rationale: developer guide s.13."""
+"""Resolve the FE route a notification opens."""
 import logging
 
 from notifications.apps import NotificationsConfig

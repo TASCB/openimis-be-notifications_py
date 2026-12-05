@@ -1,5 +1,4 @@
-"""Declarative audience resolution. Rule kinds and the two id/caching traps are documented in
-the module developer guide, section 4."""
+"""Resolve a notification type's audience rule to users."""
 import logging
 
 from core.models import User
@@ -51,8 +50,7 @@ def _users_with_role_name(role_name):
 
 
 def _apply_location_scope(users, location_ids):
-    """Keep users whose district scope intersects ``location_ids``. Users with no district
-    row count as unscoped and are kept."""
+    """Keep users whose districts meet ``location_ids``; users with none are kept."""
     if not location_ids:
         return users
     try:

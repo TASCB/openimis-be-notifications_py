@@ -47,8 +47,6 @@ ALL_RIGHTS = [280001, 280002, 280003, 280901]
 IMPORT_RIGHT = '953002'
 IMPORT_AUDIENCE = {'kind': 'right', 'right': IMPORT_RIGHT, 'exclude_actor': False}
 
-# access_request gql_ict_approve_perms / gql_manager_approve_perms. A public applicant has no
-# account until provisioning, so nothing before that moment can be applicant-facing.
 ICT_AUDIENCE = {'kind': 'right', 'right': '230202', 'exclude_actor': False}
 APPROVER_AUDIENCE = {
     'kind': 'union',
@@ -168,8 +166,6 @@ DEFAULT_TYPES = [
         'audience_rule': PAYMENT_AUDIENCE,
     },
     {
-        # Every maker-checker case request lands here: deactivations and payment changes both
-        # park a tasks_management Task and this is what tells the checkers it is waiting.
         'code': 'case.update.queued',
         'label': 'A case update is waiting for approval',
         'category': 'APPROVAL', 'severity': 'ACTION',
@@ -287,9 +283,6 @@ DEFAULT_TYPES = [
         'audience_rule': APPROVER_AUDIENCE,
         'is_mandatory': True,
     },
-    # Imports go to everyone holding the right that starts one (api_etl 953002), not just
-    # the initiator: a run finishing at 3am must reach whoever is on shift. exclude_actor
-    # is False because the initiator is exactly who wants the result.
     {
         'code': 'import.completed',
         'label': 'An import finished',
@@ -440,8 +433,6 @@ def on_post_migrate(sender, **kwargs):
 
 
 def _seed_admin_rights(apps):
-    """Grant the module rights to the IMIS administrator role. Other roles are an admin
-    decision -- see the developer guide, section 10."""
     role_model = apps.get_model('core', 'Role')
     role_right_model = apps.get_model('core', 'RoleRight')
 
@@ -458,8 +449,6 @@ def _seed_admin_rights(apps):
 
 
 def _seed_types(apps):
-    """Seed the code-defined types. Existing rows are left alone so admin edits survive a
-    redeploy."""
     model = apps.get_model('notifications', 'NotificationType')
     for spec in DEFAULT_TYPES:
         if model.objects.filter(code=spec['code']).exists():

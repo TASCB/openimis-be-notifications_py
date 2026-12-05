@@ -1,4 +1,3 @@
-"""Service-signal bindings. AFTER only -- see the developer guide, sections 3 and 8."""
 import logging
 
 logger = logging.getLogger(__name__)

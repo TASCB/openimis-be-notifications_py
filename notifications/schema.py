@@ -1,5 +1,4 @@
-"""GraphQL surface. Everything is scoped server-side to ``info.context.user``; there is
-deliberately no userId argument anywhere."""
+"""Everything is scoped to ``info.context.user``; no userId argument anywhere."""
 import graphene
 from django.db.models import Q
 from core import ExtendedConnection

@@ -12,7 +12,7 @@ def register(channel):
 
 register(InAppChannel())
 
-# EMAIL and SMS land in Phase 6 (NOTIFICATIONS_TODO.md task 0.1).
+# EMAIL and SMS are not built yet.
 
 
 def get(code):

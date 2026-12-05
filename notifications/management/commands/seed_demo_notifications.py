@@ -1,5 +1,4 @@
-"""Seed demo notifications for manual testing. Rows carry a ``demo:`` group_key so they can
-be purged with --clear-only without touching real notifications."""
+"""Seed demo notifications (``demo:`` group_key, removed with --clear-only)."""
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand

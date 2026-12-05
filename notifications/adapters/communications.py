@@ -1,8 +1,4 @@
-"""Communications adapter: activity approval (submit / approve / reject) and post published.
-
-The dispatch_channel stub (marks SENT without sending) is re-pointed in Phase 6, once a real
-EMAIL channel exists.
-"""
+"""Communications adapter: activity approval and post published."""
 import logging
 
 from notifications.services import notify_on_commit

@@ -10,6 +10,7 @@ class Category(models.TextChoices):
     ACCOUNT = 'ACCOUNT', 'Account'
     IMPORT = 'IMPORT', 'Import'
     COMMS = 'COMMS', 'Communications'
+    GRIEVANCE = 'GRIEVANCE', 'Grievances'
     SYSTEM = 'SYSTEM', 'System'
 
 

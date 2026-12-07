@@ -385,6 +385,26 @@ DEFAULT_TYPES = [
         'category': 'APPROVAL', 'severity': 'INFO',
         'audience_rule': {'kind': 'subject'},
     },
+    # Grievance escalation (grievance_social_protection escalation.py): the adapter names the recipients,
+    # owners of the level and the handler, so these audience rules are only a fallback.
+    {
+        'code': 'grievance.escalated',
+        'label': 'A grievance was escalated to you',
+        'category': 'GRIEVANCE', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '127013', 'location_scope': 'request'},
+    },
+    {
+        'code': 'grievance.escalated.handler',
+        'label': 'A grievance you handle was escalated',
+        'category': 'GRIEVANCE', 'severity': 'WARNING',
+        'audience_rule': {'kind': 'subject', 'exclude_actor': False},
+    },
+    {
+        'code': 'grievance.deadline_near',
+        'label': 'A grievance you handle is near its deadline',
+        'category': 'GRIEVANCE', 'severity': 'WARNING',
+        'audience_rule': {'kind': 'subject', 'exclude_actor': False},
+    },
 ]
 
 

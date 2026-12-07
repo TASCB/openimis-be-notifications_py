@@ -7,7 +7,7 @@ def bind_service_signals():
     from core.service_signals import ServiceSignalBindType
     from core.signals import bind_service_signal
     from notifications.adapters import (
-        access_request, api_etl, approval, case_management, communications, registry)
+        access_request, api_etl, approval, case_management, communications, grievance, registry)
 
     bindings = (
         ('api_etl_service.import_finished', api_etl.on_import_finished_signal),
@@ -34,6 +34,8 @@ def bind_service_signals():
         ('legacy_individual_service.api_import_finished', registry.on_legacy_api_import_finished),
         ('task_service.create', registry.on_task_created),
         ('task_service.complete_task', registry.on_task_completed),
+        ('ticket_service.escalate_ticket', grievance.on_escalated),
+        ('ticket_service.warn_deadline', grievance.on_deadline_warned),
     )
     for name, handler in bindings:
         try:

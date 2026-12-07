@@ -36,6 +36,13 @@ def bind_service_signals():
         ('task_service.complete_task', registry.on_task_completed),
         ('ticket_service.escalate_ticket', grievance.on_escalated),
         ('ticket_service.warn_deadline', grievance.on_deadline_warned),
+        ('ticket_service.create', grievance.on_filed),
+        ('ticket_service.update', grievance.on_updated),
+        ('ticket_service.resolve_ticket', grievance.on_resolved),
+        ('ticket_service.send_back_ticket', grievance.on_sent_back),
+        ('ticket_service.reopen_ticket', grievance.on_reopened),
+        ('ticket_service.close_ticket', grievance.on_closed),
+        ('comment_service.create', grievance.on_commented),
     )
     for name, handler in bindings:
         try:

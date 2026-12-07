@@ -1,7 +1,13 @@
-"""Grievance escalation notices (grievance_social_protection escalation.py).
+"""Grievance notices. "Staff for the place" are holders of a right whose locations cover the grievance's place
+(grievance_social_protection audience.py); nobody is told about their own action.
 
-- escalated: the owners of the new level (holders of its right whose locations cover the grievance), and the
-  handler it was taken from;
+- filed: staff who can assign a handler (127008); a Critical or High one also those who approve sensitive
+  closures (127007);
+- assigned: the new handler, and the one it was taken from;
+- resolved: staff who confirm and close (127011);
+- sent back, reopened, commented on by someone else: the handler;
+- closed: the handler and whoever resolved it;
+- escalated: the owners of the new level and the handler it was taken from (escalation.py);
 - deadline near: the handler, once per deadline, a few days before it.
 """
 import logging
@@ -87,3 +93,181 @@ def on_deadline_warned(**kwargs):
         )
     except Exception:
         logger.error('notifications: grievance deadline notice failed', exc_info=True)
+
+
+SENSITIVE_PRIORITIES = ('Critical', 'High')
+
+
+def _actor(kwargs):
+    return getattr(kwargs.get('cls_'), 'user', None)
+
+
+def _call_data(kwargs):
+    """The ``obj_data`` the service method was called with."""
+    data = kwargs.get('data') or []
+    args = data[0] if len(data) > 0 else ()
+    return (args[0] if args else None) or {}
+
+
+def _succeeded(kwargs):
+    result = kwargs.get('result')
+    return isinstance(result, dict) and result.get('success')
+
+
+def _right(key):
+    from grievance_social_protection.apps import TicketConfig
+
+    perms = TicketConfig.permissions(key)
+    return perms[0] if perms else None
+
+
+def _without(users, actor):
+    actor_id = getattr(actor, 'id', None)
+    seen, kept = set(), []
+    for user in users:
+        if user is None or user.id == actor_id or user.id in seen:
+            continue
+        seen.add(user.id)
+        kept.append(user)
+    return kept
+
+
+def _staff(ticket, key):
+    from grievance_social_protection.audience import staff_for_ticket
+
+    return staff_for_ticket(ticket, _right(key))
+
+
+def _tell(type_code, ticket, recipients, subject, body='', key=''):
+    if not recipients:
+        return
+    notify_on_commit(
+        type_code=type_code, subject=subject, body=body,
+        target_route=TICKET_ROUTE.format(id=ticket.id), source_ref=str(ticket.id),
+        group_key=f'{type_code}:{ticket.id}:{key}' if key else '', recipients=recipients,
+    )
+
+
+def _about(ticket):
+    return ticket.title or ticket.category or ''
+
+
+def on_filed(**kwargs):
+    try:
+        if not _succeeded(kwargs):
+            return
+        ticket = _ticket((kwargs['result'].get('data') or {}).get('id'))
+        if ticket is None:
+            return
+        actor = _actor(kwargs)
+        _tell('grievance.assigned', ticket, _without([ticket.attending_staff], actor),
+              f'Grievance {ticket.code} is assigned to you', _about(ticket), key='filed')
+        _tell('grievance.filed', ticket, _without(_staff(ticket, 'gql_mutation_assign_tickets_perms'), actor),
+              f'New grievance {ticket.code} to assign', _about(ticket), key='filed')
+        if ticket.priority in SENSITIVE_PRIORITIES:
+            _tell('grievance.filed.sensitive', ticket,
+                  _without(_staff(ticket, 'gql_mutation_approve_sensitive_closure_perms'), actor),
+                  f'Sensitive grievance {ticket.code} filed ({ticket.priority})', _about(ticket), key='filed')
+    except Exception:
+        logger.error('notifications: grievance filed notice failed', exc_info=True)
+
+
+def on_updated(**kwargs):
+    """Assignment: compares the handler before and after this update in the ticket's history."""
+    try:
+        if not _succeeded(kwargs):
+            return
+        ticket = _ticket((kwargs['result'].get('data') or {}).get('id'))
+        if ticket is None:
+            return
+        handlers = list(
+            ticket.history.order_by('-history_date').values_list('attending_staff_id', flat=True)[:2]
+        )
+        if len(handlers) < 2 or handlers[0] == handlers[1]:
+            return
+        actor = _actor(kwargs)
+        new, old = _user(handlers[0]), _user(handlers[1])
+        stamp = str(ticket.date_updated or '')
+        _tell('grievance.assigned', ticket, _without([new], actor),
+              f'Grievance {ticket.code} is assigned to you', _about(ticket), key=stamp)
+        _tell('grievance.unassigned', ticket, _without([old], actor),
+              f'Grievance {ticket.code} was given to another handler', _about(ticket), key=stamp)
+    except Exception:
+        logger.error('notifications: grievance assignment notice failed', exc_info=True)
+
+
+def _action_ticket(kwargs):
+    if not _succeeded(kwargs):
+        return None
+    return _ticket(_call_data(kwargs).get('id'))
+
+
+def on_resolved(**kwargs):
+    try:
+        ticket = _action_ticket(kwargs)
+        if ticket is None:
+            return
+        _tell('grievance.resolved', ticket,
+              _without(_staff(ticket, 'gql_mutation_close_tickets_perms'), _actor(kwargs)),
+              f'Grievance {ticket.code} is resolved: confirm it with the complainant', _about(ticket),
+              key=str(ticket.date_updated or ''))
+    except Exception:
+        logger.error('notifications: grievance resolved notice failed', exc_info=True)
+
+
+def on_sent_back(**kwargs):
+    try:
+        ticket = _action_ticket(kwargs)
+        if ticket is None:
+            return
+        reason = (_call_data(kwargs).get('reason') or '').strip()
+        _tell('grievance.sent_back', ticket, _without([ticket.attending_staff], _actor(kwargs)),
+              f'Grievance {ticket.code} was sent back to In progress', reason or _about(ticket),
+              key=str(ticket.date_updated or ''))
+    except Exception:
+        logger.error('notifications: grievance sent-back notice failed', exc_info=True)
+
+
+def on_reopened(**kwargs):
+    try:
+        ticket = _action_ticket(kwargs)
+        if ticket is None:
+            return
+        _tell('grievance.reopened', ticket, _without([ticket.attending_staff], _actor(kwargs)),
+              f'Grievance {ticket.code} was reopened', _about(ticket), key=str(ticket.date_updated or ''))
+    except Exception:
+        logger.error('notifications: grievance reopened notice failed', exc_info=True)
+
+
+def on_closed(**kwargs):
+    try:
+        ticket = _action_ticket(kwargs)
+        if ticket is None:
+            return
+        from core.models import User
+
+        resolver_name = ((ticket.json_ext or {}).get('resolution') or {}).get('resolved_by')
+        resolver = User.objects.filter(username=resolver_name, validity_to__isnull=True).first() \
+            if resolver_name else None
+        _tell('grievance.closed', ticket, _without([ticket.attending_staff, resolver], _actor(kwargs)),
+              f'Grievance {ticket.code} is closed', _about(ticket), key=str(ticket.date_updated or ''))
+    except Exception:
+        logger.error('notifications: grievance closed notice failed', exc_info=True)
+
+
+def on_commented(**kwargs):
+    try:
+        if not _succeeded(kwargs):
+            return
+        data = kwargs['result'].get('data') or {}
+        ticket = _ticket(data.get('ticket'))
+        if ticket is None or ticket.attending_staff is None:
+            return
+        actor = _actor(kwargs)
+        if str(data.get('commenter_id') or '') == str(ticket.attending_staff_id):
+            return
+        text = (data.get('comment') or '').strip()
+        _tell('grievance.commented', ticket, _without([ticket.attending_staff], actor),
+              f'New comment on grievance {ticket.code}', text[:300], key=str(data.get('id') or ''))
+    except Exception:
+        logger.error('notifications: grievance comment notice failed', exc_info=True)

@@ -219,6 +219,21 @@ def on_tips_unanswered(sender=None, request=None, hours=None, **kwargs):
     )
 
 
+def on_verification_send_failed(sender=None, channel=None, request=None, reason=None, **kwargs):
+    if request is None:
+        return
+    tips = channel == 'TIPS'
+    ref = request.msg_id if tips else request.acc_verif_id
+    NotificationService().notify(
+        'payment.verification.send_failed',
+        subject=f"{'TIPS' if tips else 'GePG'} request {ref} ({request.fsp_code}) was not sent",
+        body=f'{request.item_count} account(s) went back to be sent again. Reason: {reason or "-"}',
+        target_route=TIPS_REQUESTS_ROUTE if tips else GEPG_REQUESTS_ROUTE,
+        source_ref=ref,
+        group_key=f'verification.send_failed:{ref}',
+    )
+
+
 WITHDRAWAL_DONE = ('Final: the unapplied record is closed at MUSE. The household is paid on a normal paylist '
                    'once its account is verified again.')
 

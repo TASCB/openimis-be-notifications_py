@@ -118,6 +118,16 @@ class TipsAdapterTest(SimpleTestCase):
         self.assertEqual(call.kwargs['subject'], 'TIPS did not answer TASAF_2 (MPESA) within 24 hours')
         self.assertIn('155f4526', call.kwargs['body'])
 
+    def test_a_refused_send_says_which_request_and_why(self):
+        request = SimpleNamespace(msg_id='TASAF_3', fsp_code='016', item_count=1)
+        with mock.patch.object(tasaf_payment, 'NotificationService') as service:
+            tasaf_payment.on_verification_send_failed(channel='TIPS', request=request, reason='GovESB refused [802]')
+        call = service.return_value.notify.call_args
+        self.assertEqual(call.args[0], 'payment.verification.send_failed')
+        self.assertEqual(call.kwargs['subject'], 'TIPS request TASAF_3 (016) was not sent')
+        self.assertIn('[802]', call.kwargs['body'])
+        self.assertEqual(call.kwargs['target_route'], tasaf_payment.TIPS_REQUESTS_ROUTE)
+
 class WithdrawalEventAdapterTest(SimpleTestCase):
     def notices(self, event, **kw):
         with mock.patch.object(tasaf_payment, 'NotificationService') as service:

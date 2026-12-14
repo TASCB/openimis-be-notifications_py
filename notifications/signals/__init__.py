@@ -77,6 +77,9 @@ def bind_service_signals():
                               dispatch_uid='notifications.tasaf_payment.tips_answered')
         tips_unanswered.connect(tasaf_payment.on_tips_unanswered,
                                 dispatch_uid='notifications.tasaf_payment.tips_unanswered')
+        from tasaf_payment.events import verification_send_failed
+        verification_send_failed.connect(tasaf_payment.on_verification_send_failed,
+                                         dispatch_uid='notifications.tasaf_payment.verification_send_failed')
         from tasaf_payment.events import withdrawal_event
         withdrawal_event.connect(tasaf_payment.on_withdrawal_event,
                                  dispatch_uid='notifications.tasaf_payment.withdrawal_event')

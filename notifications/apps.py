@@ -40,6 +40,7 @@ DEFAULT_CONFIG = {
     'fallback_approval_route': '/approval/request/{request_id}',
 }
 
+PERSONAL_RIGHTS = (280001, 280002, 280003)
 ALL_RIGHTS = [280001, 280002, 280003, 280901]
 
 # Seeded idempotently by code; existing rows are never overwritten.
@@ -126,6 +127,12 @@ DEFAULT_TYPES = [
     {
         'code': 'payment.tips.unanswered',
         'label': 'TIPS did not answer an account verification lookup',
+        'category': 'SYSTEM', 'severity': 'WARNING',
+        'audience_rule': VERIFICATION_AUDIENCE,
+    },
+    {
+        'code': 'payment.verification.send_failed',
+        'label': 'An account verification request to TIPS or GePG was not sent',
         'category': 'SYSTEM', 'severity': 'WARNING',
         'audience_rule': VERIFICATION_AUDIENCE,
     },
@@ -497,6 +504,7 @@ def on_post_migrate(sender, **kwargs):
     apps = kwargs.get('apps')
     try:
         _seed_admin_rights(apps)
+        _seed_personal_rights(apps)
     except Exception:
         logger.warning('notifications: right seeding skipped', exc_info=True)
     try:
@@ -520,6 +528,16 @@ def _seed_admin_rights(apps):
             role=role, right_id=right_id, validity_to=None,
             defaults={'audit_user_id': 1},
         )
+
+
+def _seed_personal_rights(apps):
+    """Every role sees its own notifications (the bell); migration 0004 only reached roles that existed then."""
+    role_model = apps.get_model('core', 'Role')
+    role_right_model = apps.get_model('core', 'RoleRight')
+    for role in role_model.objects.filter(validity_to__isnull=True):
+        for right_id in PERSONAL_RIGHTS:
+            role_right_model.objects.get_or_create(
+                role=role, right_id=right_id, validity_to=None, defaults={'audit_user_id': 1})
 
 
 def _seed_types(apps):

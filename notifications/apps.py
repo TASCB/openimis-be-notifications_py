@@ -193,7 +193,7 @@ DEFAULT_TYPES = [
     },
     {
         'code': 'case.update.tmu_review',
-        'label': 'A household or member update approved by the TMO is waiting for TMU',
+        'label': 'A household or member update approved by the TMO is waiting for the PCT Officer (HQ)',
         'category': 'APPROVAL', 'severity': 'ACTION',
         'audience_rule': CASE_TMU_AUDIENCE,
     },

@@ -239,7 +239,7 @@ def on_pending_decided(**kwargs):
         if pending.status == 'PENDING' and pending.review_stage == 'TMU':
             notify_on_commit(
                 type_code='case.update.tmu_review',
-                subject=f"{_pending_label(pending)} approved by the TMO, waiting for TMU"
+                subject=f"{_pending_label(pending)} approved by the TMO, waiting for the PCT Officer (HQ)"
                         + (f" — household {pending.group.code}" if pending.group_id else ''),
                 body=(pending.summary or {}).get('tmo_decision', {}).get('note') or '',
                 target_route=PENDING_UPDATES_ROUTE,

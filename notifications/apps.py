@@ -167,8 +167,14 @@ DEFAULT_TYPES = [
         'audience_rule': WITHDRAWAL_AUDIENCE,
     },
     {
+        'code': 'payment.disbursement.signed',
+        'label': 'A disbursement is signed; the Disbursement Manager releases its batches',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '270306', 'exclude_actor': False},
+    },
+    {
         'code': 'payment.disbursement.approved',
-        'label': 'A disbursement is signed; its paylists are ready to submit to MUSE',
+        'label': 'A disbursement is released; its paylists are ready to submit to MUSE',
         'category': 'APPROVAL', 'severity': 'ACTION',
         'audience_rule': {'kind': 'right', 'right': '270304', 'exclude_actor': False},
     },

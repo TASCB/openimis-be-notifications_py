@@ -22,14 +22,22 @@ class MuseEventAdapterTest(SimpleTestCase):
 
 
 class DisbursementEventAdapterTest(SimpleTestCase):
-    def test_signed_disbursement_tells_the_submitter_how_many_paylists_wait(self):
+    def _event(self, event):
         disbursement = SimpleNamespace(id='d-1', code='DSB-20261216-212694')
         with mock.patch.object(tasaf_payment, 'NotificationService') as service:
-            tasaf_payment.on_disbursement_event(disbursement=disbursement, event='approved', paylists=5)
-        call = service.return_value.notify.call_args
+            tasaf_payment.on_disbursement_event(disbursement=disbursement, event=event, paylists=5)
+        return service.return_value.notify.call_args
+
+    def test_signed_disbursement_asks_the_disbursement_manager_to_release(self):
+        call = self._event('approved')
+        self.assertEqual(call.args[0], 'payment.disbursement.signed')
+        self.assertEqual(call.kwargs['subject'], 'Disbursement DSB-20261216-212694 is signed: release its 5 paylist(s)')
+
+    def test_released_disbursement_tells_the_submitter_how_many_paylists_wait(self):
+        call = self._event('released')
         self.assertEqual(call.args[0], 'payment.disbursement.approved')
         self.assertEqual(call.kwargs['subject'],
-                         'Disbursement DSB-20261216-212694 is signed: 5 paylist(s) ready to submit to MUSE')
+                         'Disbursement DSB-20261216-212694 is released: 5 paylist(s) ready to submit to MUSE')
         self.assertEqual(call.kwargs['target_route'], '/tasafPayment/paylists')
 
     def test_other_events_send_nothing(self):

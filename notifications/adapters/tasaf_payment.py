@@ -76,11 +76,22 @@ def on_muse_event(sender=None, paylist=None, event=None, status=None, descriptio
 
 
 def on_disbursement_event(sender=None, disbursement=None, event=None, paylists=0, **kwargs):
-    if disbursement is None or event != 'approved':
+    if disbursement is None or event not in ('approved', 'released'):
+        return
+    if event == 'approved':
+        NotificationService().notify(
+            'payment.disbursement.signed',
+            subject=f'Disbursement {disbursement.code} is signed: release its {int(paylists or 0)} paylist(s)',
+            body='Check it and release the batches to the E-Payment Officer.',
+            target_route='/tasafPayment/paylists',
+            source_ref=str(disbursement.id),
+            group_key=f'tasaf.disbursement:{disbursement.id}:SIGNED',
+        )
         return
     NotificationService().notify(
         'payment.disbursement.approved',
-        subject=f'Disbursement {disbursement.code} is signed: {int(paylists or 0)} paylist(s) ready to submit to MUSE',
+        subject=(f'Disbursement {disbursement.code} is released: '
+                 f'{int(paylists or 0)} paylist(s) ready to submit to MUSE'),
         body='Open each Approved paylist and submit it.',
         target_route='/tasafPayment/paylists',
         source_ref=str(disbursement.id),

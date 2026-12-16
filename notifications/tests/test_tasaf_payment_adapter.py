@@ -21,6 +21,23 @@ class MuseEventAdapterTest(SimpleTestCase):
         self.assertTrue(kwargs['group_key'].endswith(':WITHDRAWN'))
 
 
+class DisbursementEventAdapterTest(SimpleTestCase):
+    def test_signed_disbursement_tells_the_submitter_how_many_paylists_wait(self):
+        disbursement = SimpleNamespace(id='d-1', code='DSB-20261216-212694')
+        with mock.patch.object(tasaf_payment, 'NotificationService') as service:
+            tasaf_payment.on_disbursement_event(disbursement=disbursement, event='approved', paylists=5)
+        call = service.return_value.notify.call_args
+        self.assertEqual(call.args[0], 'payment.disbursement.approved')
+        self.assertEqual(call.kwargs['subject'],
+                         'Disbursement DSB-20261216-212694 is signed: 5 paylist(s) ready to submit to MUSE')
+        self.assertEqual(call.kwargs['target_route'], '/tasafPayment/paylists')
+
+    def test_other_events_send_nothing(self):
+        with mock.patch.object(tasaf_payment, 'NotificationService') as service:
+            tasaf_payment.on_disbursement_event(disbursement=SimpleNamespace(id='d-1', code='x'), event='returned')
+        service.return_value.notify.assert_not_called()
+
+
 class VerificationEventAdapterTest(SimpleTestCase):
     def _notify(self, status, reason=None):
         district = SimpleNamespace(id=7, parent=None)

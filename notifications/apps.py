@@ -167,6 +167,12 @@ DEFAULT_TYPES = [
         'audience_rule': WITHDRAWAL_AUDIENCE,
     },
     {
+        'code': 'payment.disbursement.approved',
+        'label': 'A disbursement is signed; its paylists are ready to submit to MUSE',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '270304', 'exclude_actor': False},
+    },
+    {
         'code': 'payment.muse.closed',
         'label': 'A paylist is closed (every payment settled or unapplied)',
         'category': 'SYSTEM', 'severity': 'INFO',

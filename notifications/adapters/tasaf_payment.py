@@ -75,6 +75,19 @@ def on_muse_event(sender=None, paylist=None, event=None, status=None, descriptio
                        group_key=f'{key}:CLOSED', **common)
 
 
+def on_disbursement_event(sender=None, disbursement=None, event=None, paylists=0, **kwargs):
+    if disbursement is None or event != 'approved':
+        return
+    NotificationService().notify(
+        'payment.disbursement.approved',
+        subject=f'Disbursement {disbursement.code} is signed: {int(paylists or 0)} paylist(s) ready to submit to MUSE',
+        body='Open each Approved paylist and submit it.',
+        target_route='/tasafPayment/paylists',
+        source_ref=str(disbursement.id),
+        group_key=f'tasaf.disbursement:{disbursement.id}:APPROVED',
+    )
+
+
 def on_verification_event(sender=None, account=None, status=None, failure_reason=None, **kwargs):
     from tasaf_payment.models import VerificationStatus
     from notifications.adapters.case_management import HOUSEHOLD_ROUTE, _location_ids

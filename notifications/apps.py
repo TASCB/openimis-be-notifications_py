@@ -217,6 +217,13 @@ DEFAULT_TYPES = [
         'audience_rule': CASE_EPO_HQ_AUDIENCE,
     },
     {
+        # Recipients are passed in: holders of the HQ right that decides this update.
+        'code': 'case.update.hq_note',
+        'label': 'A TMO added a note on an update waiting for your HQ approval',
+        'category': 'APPROVAL', 'severity': 'INFO',
+        'audience_rule': {'kind': 'subject'},
+    },
+    {
         'code': 'case.update.note',
         'label': 'A TMO added a note on a household or member update',
         'category': 'SYSTEM', 'severity': 'INFO',

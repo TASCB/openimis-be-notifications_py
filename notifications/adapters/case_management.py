@@ -289,8 +289,32 @@ def on_pending_note(**kwargs):
             actor=_actor(kwargs),
             location_ids=_location_ids(pending.group) or ([pending.location_id] if pending.location_id else []),
         )
+        if pending.status == 'PENDING' and pending.review_stage == 'TMU':
+            _note_to_hq(pending, note, _actor(kwargs))
     except Exception:
         logger.exception('notifications: case pending note adapter failed')
+
+
+def _note_to_hq(pending, note, actor):
+    """A note on an update already waiting at HQ goes to whoever gives that HQ approval."""
+    from case_management.services import HQ_NAMES, hq_approver, hq_decide_perms
+    from notifications.audience import _users_with_right
+
+    recipients = [u for right in hq_decide_perms(pending.update_type) for u in _users_with_right(right)
+                  if u.id != getattr(actor, 'id', None)]
+    if not recipients:
+        return
+    notify_on_commit(
+        type_code='case.update.hq_note',
+        subject=f"TMO note on {_pending_label(pending).lower()}, waiting for the "
+                f"{HQ_NAMES[hq_approver(pending.update_type)]}"
+                + (f" — household {pending.group.code}" if pending.group_id else ''),
+        body=(note or '')[:280],
+        target_route=PENDING_UPDATES_ROUTE,
+        source_ref=str(pending.id),
+        actor=actor,
+        recipients=recipients,
+    )
 
 
 def on_mobile_proposal(**kwargs):

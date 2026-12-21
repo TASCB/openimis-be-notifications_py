@@ -58,6 +58,7 @@ APPROVER_AUDIENCE = {
 CASE_APPROVER_AUDIENCE = {'kind': 'right', 'right': '290502',
                           'location_scope': 'request', 'exclude_actor': True}
 CASE_TMU_AUDIENCE = {'kind': 'right', 'right': '290503', 'exclude_actor': True}
+CASE_EPO_HQ_AUDIENCE = {'kind': 'right', 'right': '290505', 'exclude_actor': True}
 CASE_FIELD_STAFF_AUDIENCE = {'kind': 'union', 'of': [
     {'kind': 'role', 'role': 'PSSN Coordinator', 'location_scope': 'request', 'exclude_actor': True},
     {'kind': 'role', 'role': 'PAA Facilitator', 'location_scope': 'request', 'exclude_actor': True},
@@ -208,6 +209,12 @@ DEFAULT_TYPES = [
         'label': 'A household or member update approved by the TMO is waiting for the PCT Officer (HQ)',
         'category': 'APPROVAL', 'severity': 'ACTION',
         'audience_rule': CASE_TMU_AUDIENCE,
+    },
+    {
+        'code': 'case.payment_change.hq_review',
+        'label': 'A payment-account change approved by the TMO is waiting for the E-Payment Officer (HQ)',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': CASE_EPO_HQ_AUDIENCE,
     },
     {
         'code': 'case.update.note',

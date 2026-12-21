@@ -228,6 +228,7 @@ def _group_for_task(event, data):
 
 def on_pending_decided(**kwargs):
     from case_management.models import PendingDataUpdate
+    from case_management.services import E_PAYMENT_OFFICER, HQ_NAMES, hq_approver
 
     try:
         _, _, result = _payload(kwargs)
@@ -237,9 +238,11 @@ def on_pending_decided(**kwargs):
         if not pending:
             return
         if pending.status == 'PENDING' and pending.review_stage == 'TMU':
+            approver = hq_approver(pending.update_type)
+            payment = approver == E_PAYMENT_OFFICER
             notify_on_commit(
-                type_code='case.update.tmu_review',
-                subject=f"{_pending_label(pending)} approved by the TMO, waiting for the PCT Officer (HQ)"
+                type_code='case.payment_change.hq_review' if payment else 'case.update.tmu_review',
+                subject=f"{_pending_label(pending)} approved by the TMO, waiting for the {HQ_NAMES[approver]}"
                         + (f" — household {pending.group.code}" if pending.group_id else ''),
                 body=(pending.summary or {}).get('tmo_decision', {}).get('note') or '',
                 target_route=PENDING_UPDATES_ROUTE,

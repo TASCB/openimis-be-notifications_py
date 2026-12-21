@@ -284,6 +284,13 @@ DEFAULT_TYPES = [
         'audience_rule': {'kind': 'subject'},
     },
     {
+        # Recipients are passed in: everyone who approved an earlier step of the request.
+        'code': 'approval.stopped_after_you',
+        'label': 'A request you approved was rejected or returned at a later step',
+        'category': 'APPROVAL', 'severity': 'INFO',
+        'audience_rule': {'kind': 'subject'},
+    },
+    {
         'code': 'approval.finalized',
         'label': 'Your request was finalised',
         'category': 'APPROVAL', 'severity': 'INFO',

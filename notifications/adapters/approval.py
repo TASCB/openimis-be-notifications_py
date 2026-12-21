@@ -182,15 +182,63 @@ def _decision_note(decision):
     return note
 
 
+EARLIER_APPROVERS = 'approval.stopped_after_you'
+
+
+def _notify_earlier_approvers(kwargs, decision, verb):
+    """Those who already approved a request hear when a later step rejects or returns it."""
+    try:
+        from approval.models import ApprovalDecision, ApprovalRequest
+        from core.models import User
+
+        request = _request_of(_payload(kwargs)[2])
+        request_id = request.get('id') if isinstance(request, dict) else None
+        obj = ApprovalRequest.objects.filter(id=request_id).select_related('flow').first() if request_id else None
+        if not obj:
+            return
+        decisions = ApprovalDecision.objects.filter(step__approval_request=obj, is_deleted=False)
+        last = (decisions.filter(decision=decision).select_related('step', 'approver__i_user')
+                .order_by('-decided_at').first())
+        actor, owner = _actor(kwargs), obj.requested_by_id or obj.user_created_id
+        skip = {getattr(actor, 'id', None), getattr(last, 'approver_id', None), owner}
+        recipients = list(User.objects.filter(
+            id__in=decisions.filter(decision='APPROVED').values('approver_id')).exclude(id__in=skip - {None}))
+        if not recipients:
+            return
+        title, flow = _describe(obj)
+        parts = []
+        if last:
+            i_user = getattr(last.approver, 'i_user', None)
+            name = f"{getattr(i_user, 'other_names', '') or ''} {getattr(i_user, 'last_name', '') or ''}".strip()
+            parts.append(f'By {name or last.approver.username}')
+            if last.comment:
+                parts.append(f'Reason: {last.comment}')
+        step = f' at {last.step.label or last.step.code}' if last else ''
+        notify_on_commit(
+            type_code=EARLIER_APPROVERS,
+            subject=f'{title}, which you approved, was {verb}{step}',
+            body=_body(obj, flow, ' · '.join(parts) or None),
+            target_route=route_for_approval(obj),
+            source_ref=f'approval:{obj.id}',
+            group_key=f'{EARLIER_APPROVERS}:{obj.id}',
+            actor=actor,
+            recipients=recipients,
+        )
+    except Exception:
+        logger.warning('notifications: telling earlier approvers failed', exc_info=True)
+
+
 def on_rejected(**kwargs):
     _close_all(kwargs)
     _notify_subject(kwargs, 'approval.rejected', '{label} was rejected', extra=_decision_note('REJECTED'))
+    _notify_earlier_approvers(kwargs, 'REJECTED', 'rejected')
 
 
 def on_returned(**kwargs):
     _close_all(kwargs)
     _notify_subject(kwargs, 'approval.returned', '{label} was returned for correction',
                     extra=_decision_note('RETURNED'))
+    _notify_earlier_approvers(kwargs, 'RETURNED', 'returned for correction')
 
 
 def _cancel_reason(obj):

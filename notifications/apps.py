@@ -180,6 +180,30 @@ DEFAULT_TYPES = [
         'audience_rule': {'kind': 'right', 'right': '270304', 'exclude_actor': False},
     },
     {
+        'code': 'payment.preaudit.sent',
+        'label': 'Pre-audit findings were sent to PCT for correction',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '270204', 'exclude_actor': True},
+    },
+    {
+        'code': 'payment.preaudit.corrected',
+        'label': 'PCT corrected pre-audit findings; the auditor reviews them',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '270203', 'exclude_actor': True},
+    },
+    {
+        'code': 'payment.preaudit.sent_back',
+        'label': 'The auditor sent pre-audit findings back to PCT',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '270204', 'exclude_actor': True},
+    },
+    {
+        'code': 'payment.preaudit.closed',
+        'label': 'The auditor accepted or excluded pre-audit findings PCT answered',
+        'category': 'SYSTEM', 'severity': 'INFO',
+        'audience_rule': {'kind': 'right', 'right': '270204', 'exclude_actor': True},
+    },
+    {
         'code': 'payment.muse.closed',
         'label': 'A paylist is closed (every payment settled or unapplied)',
         'category': 'SYSTEM', 'severity': 'INFO',

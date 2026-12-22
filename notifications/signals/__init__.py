@@ -86,5 +86,8 @@ def bind_service_signals():
         from tasaf_payment.events import disbursement_event
         disbursement_event.connect(tasaf_payment.on_disbursement_event,
                                    dispatch_uid='notifications.tasaf_payment.disbursement_event')
+        from tasaf_payment.events import pre_audit_event
+        pre_audit_event.connect(tasaf_payment.on_pre_audit_event,
+                                dispatch_uid='notifications.tasaf_payment.pre_audit_event')
     except ImportError:
         pass

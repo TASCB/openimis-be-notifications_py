@@ -99,6 +99,39 @@ def on_disbursement_event(sender=None, disbursement=None, event=None, paylists=0
     )
 
 
+PRE_AUDIT_ROUTE = '/tasafPayment/workspace?tab=preAudit&preAudit=exceptions&window={cycle}'
+PRE_AUDIT_TYPES = {
+    'SENT': ('payment.preaudit.sent', '{n} pre-audit finding(s) for {window} sent to PCT for correction',
+             'Correct each one and answer it with the evidence attached. The households are not paid until '
+             'the auditor accepts.'),
+    'CORRECTED': ('payment.preaudit.corrected', 'PCT answered {n} pre-audit finding(s) for {window}',
+                  'Review the evidence: accept, send back or exclude.'),
+    'SENT_BACK': ('payment.preaudit.sent_back', '{n} pre-audit finding(s) for {window} sent back to PCT',
+                  'Read the auditor\'s note and correct them again.'),
+    'ACCEPTED': ('payment.preaudit.closed', '{n} pre-audit finding(s) for {window} accepted',
+                 'The households can be paid in this window.'),
+    'EXCLUDED': ('payment.preaudit.closed', '{n} pre-audit finding(s) for {window} excluded',
+                 'The households are not paid in this window.'),
+}
+
+
+def on_pre_audit_event(sender=None, event=None, payment_cycle_id=None, findings=None, recipients=None, **kwargs):
+    from payment_cycle.models import PaymentCycle
+    if event not in PRE_AUDIT_TYPES or not findings:
+        return
+    type_code, subject, body = PRE_AUDIT_TYPES[event]
+    cycle = PaymentCycle.objects.filter(id=payment_cycle_id).first()
+    window = getattr(cycle, 'code', None) or 'the payment window'
+    actor = findings[0].user_updated or findings[0].user_created
+    NotificationService().notify(
+        type_code, subject=subject.format(n=len(findings), window=window), body=body,
+        target_route=PRE_AUDIT_ROUTE.format(cycle=payment_cycle_id),
+        source_ref=str(payment_cycle_id),
+        group_key=f'tasaf.preaudit:{payment_cycle_id}:{event}:{datetime.now(tz=timezone.utc):%Y%m%d%H%M%S}',
+        actor=actor, recipients=[u for u in recipients or [] if u != actor] or None,
+    )
+
+
 def on_verification_event(sender=None, account=None, status=None, failure_reason=None, **kwargs):
     from tasaf_payment.models import VerificationStatus
     from notifications.adapters.case_management import HOUSEHOLD_ROUTE, _location_ids

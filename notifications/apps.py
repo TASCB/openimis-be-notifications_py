@@ -235,6 +235,12 @@ DEFAULT_TYPES = [
         'audience_rule': CASE_TMU_AUDIENCE,
     },
     {
+        'code': 'case.update.school_disability_changed',
+        'label': 'The school or disability answers of a household were changed',
+        'category': 'SYSTEM', 'severity': 'INFO',
+        'audience_rule': CASE_TMU_AUDIENCE,
+    },
+    {
         'code': 'case.payment_change.hq_review',
         'label': 'A payment-account change approved by the TMO is waiting for the E-Payment Officer (HQ)',
         'category': 'APPROVAL', 'severity': 'ACTION',

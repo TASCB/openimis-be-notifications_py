@@ -22,12 +22,45 @@ MOBILE_ACTION_LABELS = {
     'add_member': 'New member',
     'reactivate_household': 'Household reactivation',
     'reactivate_member': 'Member reactivation',
+    'school_disability': 'School and disability change',
 }
 
 
 def _pending_label(pending):
     action = (pending.summary or {}).get('action')
     return MOBILE_ACTION_LABELS.get(action) or pending.get_update_type_display()
+
+
+SCHOOL_DISABILITY_WORDS = {
+    'SCHOOL_NOT_IN_SCHOOL': 'Not in school', 'SCHOOL_PRIMARY': 'Primary', 'SCHOOL_SECONDARY': 'Secondary',
+    'DISABILITY_NONE': 'No disability', 'DISABILITY_VISUAL': 'Seeing', 'DISABILITY_HEARING': 'Hearing',
+    'DISABILITY_MOBILITY': 'Walking', 'DISABILITY_MEMORY': 'Remembering', 'DISABILITY_SELFCARE': 'Self-care',
+    'DISABILITY_MUTE': 'Communicating', 'DISABILITY_ALBINISM': 'Albinism', None: 'Not answered',
+}
+
+
+def _school_disability_lines(pending):
+    def words(value):
+        values = value if isinstance(value, list) else [value]
+        return ', '.join(SCHOOL_DISABILITY_WORDS.get(v, str(v)) for v in values)
+
+    lines = []
+    for name, change in ((pending.summary or {}).get('changes') or {}).items():
+        if change.get('before') != change.get('after'):
+            field, _, person = name.partition('|')
+            lines.append(f"{person}, {field}: {words(change.get('before'))} -> {words(change.get('after'))}")
+    return '\n'.join(lines)
+
+
+def _notify_school_disability_changed(pending, actor):
+    notify_on_commit(
+        type_code='case.update.school_disability_changed',
+        subject=f'School and disability changed — household {pending.group.code}',
+        body=_school_disability_lines(pending),
+        target_route=HOUSEHOLD_ROUTE.format(id=pending.group_id),
+        source_ref=str(pending.id),
+        actor=actor,
+    )
 
 
 def _payload(kwargs):
@@ -253,6 +286,8 @@ def on_pending_decided(**kwargs):
             return
         if pending.is_proposal and pending.task_id:
             return
+        if (pending.summary or {}).get('action') == 'school_disability' and _data(result).get('applied'):
+            _notify_school_disability_changed(pending, _actor(kwargs))
         notify_on_commit(
             type_code='case.update.decided' if pending.is_proposal else 'case.payment_change.decided',
             subject=f"Your {_pending_label(pending).lower()} was "
@@ -330,7 +365,8 @@ def on_mobile_proposal(**kwargs):
         group = pending.group
         notify_on_commit(
             type_code='case.update.queued',
-            subject=f'{_pending_label(pending)} from the field app waiting for approval',
+            subject=f"{_pending_label(pending)}{' from the field app' if pending.channel == 'MOBILE' else ''}"
+                    ' waiting for approval',
             body=f"Household {group.code}" if group is not None else '',
             target_route=PENDING_UPDATES_ROUTE,
             source_ref=str(pending.id),

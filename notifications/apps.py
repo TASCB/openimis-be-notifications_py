@@ -254,6 +254,25 @@ DEFAULT_TYPES = [
         'audience_rule': {'kind': 'subject'},
     },
     {
+        'code': 'community_session.no_facilitator',
+        'label': 'A planned community session has no facilitator',
+        'category': 'SYSTEM', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'role', 'role': 'PSSN Coordinator',
+                          'location_scope': 'request', 'exclude_actor': False},
+    },
+    {
+        'code': 'community_session.submitted',
+        'label': 'A community session is waiting for your review',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'right', 'right': '310301', 'location_scope': 'request'},
+    },
+    {
+        'code': 'community_session.returned',
+        'label': 'A community session you submitted was sent back',
+        'category': 'APPROVAL', 'severity': 'ACTION',
+        'audience_rule': {'kind': 'subject'},
+    },
+    {
         'code': 'case.update.note',
         'label': 'A TMO added a note on a household or member update',
         'category': 'SYSTEM', 'severity': 'INFO',
